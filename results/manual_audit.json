@@ -1,0 +1,283 @@
+{
+ "seed": 8802,
+ "annotator": "single (Muse), disclosed",
+ "scope": "all truly_unresolved + random 12 resolved; static manifest/overlay/publisher reading, no live-page check",
+ "n": 20,
+ "agree": 20,
+ "cases": [
+  {
+   "rank": 43,
+   "name": "org.springframework:spring-core",
+   "version": "7.1.1",
+   "class": "resolved",
+   "manifest_multi_release_raw": "Multi-Release: true",
+   "n_qualified": 2,
+   "versions": [
+    21,
+    24
+   ],
+   "manual_note": "Own overlays VirtualThreadDelegate (21) and MetadataReaderFactoryDelegate (24); manifest line present. Agree resolved.",
+   "agree": true
+  },
+  {
+   "rank": 64,
+   "name": "org.apache.logging.log4j:log4j-core",
+   "version": "2.26.1",
+   "class": "resolved",
+   "manifest_multi_release_raw": "Multi-Release: true",
+   "n_qualified": 6,
+   "versions": [
+    9
+   ],
+   "manual_note": "Own version-9 overlays (ExtendedStackTraceElement etc.); manifest line present. Agree resolved.",
+   "agree": true
+  },
+  {
+   "rank": 97,
+   "name": "org.apache.logging.log4j:log4j-api",
+   "version": "2.26.1",
+   "class": "resolved",
+   "manifest_multi_release_raw": "Multi-Release: true",
+   "n_qualified": 3,
+   "versions": [
+    9
+   ],
+   "manual_note": "Own version-9 overlays (StackLocator, ProcessIdUtil, Base64Util); manifest line present. Agree resolved.",
+   "agree": true
+  },
+  {
+   "rank": 279,
+   "name": "org.bouncycastle:bcprov-jdk15on",
+   "version": "1.70",
+   "class": "resolved",
+   "manifest_multi_release_raw": "Multi-Release: true",
+   "n_qualified": 852,
+   "versions": [
+    9,
+    11,
+    15
+   ],
+   "manual_note": "852 qualified overlays at 9/11/15, the upstream whose shaded copies appear in testcontainers; manifest line present. Agree resolved.",
+   "agree": true
+  },
+  {
+   "rank": 295,
+   "name": "org.testcontainers:testcontainers",
+   "version": "2.0.5",
+   "class": "truly_unresolved",
+   "manifest_multi_release_raw": null,
+   "n_qualified": 1202,
+   "versions": [
+    9,
+    11,
+    15,
+    17,
+    21,
+    22
+   ],
+   "manual_note": "17.8MB shaded bundle; 1202 qualified overlays at versions 9/11/15/17/21/22 split by path prefix into 1191 shaded BouncyCastle classes (org/testcontainers/shaded/org/bouncycastle), 9 Jackson FastDoubleParser and 2 SnakeYAML classes (R2 re-audit of the full overlay path list; R1 note wrongly attributed all 1202 to BouncyCastle). Manifest has no Multi-Release line. Shade regenerated the manifest and dropped the flag the upstreams themselves carry (cf. resolved bcprov-jdk15on, jackson-core, snakeyaml). Agree truly_unresolved.",
+   "agree": true
+  },
+  {
+   "rank": 311,
+   "name": "org.apache.shiro:shiro-core",
+   "version": "3.0.2",
+   "class": "resolved",
+   "manifest_multi_release_raw": "Multi-Release: true",
+   "n_qualified": 1,
+   "versions": [
+    25
+   ],
+   "manual_note": "Single version-25 overlay DefaultScopedValues (newest N in sample); manifest line present. Agree resolved.",
+   "agree": true
+  },
+  {
+   "rank": 492,
+   "name": "net.bytebuddy:byte-buddy",
+   "version": "1.18.17-jdk5",
+   "class": "resolved",
+   "manifest_multi_release_raw": "Multi-Release: true",
+   "n_qualified": 3050,
+   "versions": [
+    9
+   ],
+   "manual_note": "3050 version-9 overlays, largest qualified set in census; manifest line present. Agree resolved.",
+   "agree": true
+  },
+  {
+   "rank": 518,
+   "name": "com.hazelcast:hazelcast",
+   "version": "5.7.0",
+   "class": "truly_unresolved",
+   "manifest_multi_release_raw": null,
+   "n_qualified": 10,
+   "versions": [
+    17,
+    21,
+    23
+   ],
+   "manual_note": "21.4MB shaded bundle; overlays are two shaded copies of Jackson FastDoubleParser (com/hazelcast/shaded/.../fdp) at 17/21/23, no Multi-Release line. Agree truly_unresolved; fdp family.",
+   "agree": true
+  },
+  {
+   "rank": 528,
+   "name": "com.squareup.moshi:moshi",
+   "version": "1.15.2",
+   "class": "resolved",
+   "manifest_multi_release_raw": "Multi-Release: true",
+   "n_qualified": 2,
+   "versions": [
+    16
+   ],
+   "manual_note": "RecordJsonAdapter version-16 overlay; manifest line present. Agree resolved.",
+   "agree": true
+  },
+  {
+   "rank": 686,
+   "name": "org.apache.activemq:activemq-broker",
+   "version": "6.4.0",
+   "class": "resolved",
+   "manifest_multi_release_raw": "Multi-Release: true",
+   "n_qualified": 1,
+   "versions": [
+    24
+   ],
+   "manual_note": "SubjectShim version-24 overlay; manifest line present, unlike the activemq-all bundle. Agree resolved.",
+   "agree": true
+  },
+  {
+   "rank": 790,
+   "name": "org.apache.hive:hive-exec",
+   "version": "4.2.1",
+   "class": "truly_unresolved",
+   "manifest_multi_release_raw": null,
+   "n_qualified": 10,
+   "versions": [
+    11,
+    17,
+    21,
+    22
+   ],
+   "manual_note": "86.8MB uber-jar, 41045 entries; overlays mix shaded parquet Jackson fdp and RoaringBitmap ArraysShim, no Multi-Release line. Agree truly_unresolved; fdp family plus ArraysShim.",
+   "agree": true
+  },
+  {
+   "rank": 793,
+   "name": "org.apache.activemq:activemq-all",
+   "version": "6.4.0",
+   "class": "truly_unresolved",
+   "manifest_multi_release_raw": null,
+   "n_qualified": 3,
+   "versions": [
+    21,
+    24
+   ],
+   "manual_note": "Uber-jar bundling spring-core and activemq-broker overlays (VirtualThreadDelegate 21, MetadataReaderFactoryDelegate and SubjectShim 24); both upstreams ship resolved, the bundle manifest has no Multi-Release line. Agree truly_unresolved.",
+   "agree": true
+  },
+  {
+   "rank": 919,
+   "name": "org.jetbrains.kotlin:kotlin-gradle-plugin",
+   "version": "2.5.0",
+   "class": "truly_unresolved",
+   "manifest_multi_release_raw": null,
+   "n_qualified": 3,
+   "versions": [
+    9
+   ],
+   "manual_note": "29.8MB plugin jar; overlays are shaded XZ classes (org/jetbrains/kotlin/org/tukaani/xz CRC64/ByteArrayView/MatchLength) at version 9, no Multi-Release line. Agree truly_unresolved; XZ family, not zstd as first guessed.",
+   "agree": true
+  },
+  {
+   "rank": 1023,
+   "name": "net.bytebuddy:byte-buddy-agent",
+   "version": "1.18.17-jdk5",
+   "class": "resolved",
+   "manifest_multi_release_raw": "Multi-Release: true",
+   "n_qualified": 72,
+   "versions": [
+    9
+   ],
+   "manual_note": "72 version-9 overlays; manifest line present. Agree resolved.",
+   "agree": true
+  },
+  {
+   "rank": 1061,
+   "name": "com.formdev:flatlaf",
+   "version": "3.8",
+   "class": "resolved",
+   "manifest_multi_release_raw": "Multi-Release: true",
+   "n_qualified": 3,
+   "versions": [
+    9
+   ],
+   "manual_note": "Version-9 overlays (StackUtilsImpl, LoggingFacadeImpl, MultiResolutionImageSupport); manifest line present. Agree resolved.",
+   "agree": true
+  },
+  {
+   "rank": 1182,
+   "name": "org.jruby:jruby-complete",
+   "version": "10.1.3.1",
+   "class": "truly_unresolved",
+   "manifest_multi_release_raw": null,
+   "n_qualified": 2,
+   "versions": [
+    21
+   ],
+   "manual_note": "44.2MB complete bundle; overlays are FastDoubleParser classes (ch/randelshofer/fastdoubleparser) at version 21 under their original package, no Multi-Release line. Agree truly_unresolved; fdp family.",
+   "agree": true
+  },
+  {
+   "rank": 1290,
+   "name": "com.github.luben:zstd-jni",
+   "version": "1.6.0-2",
+   "class": "resolved",
+   "manifest_multi_release_raw": "Multi-Release: true",
+   "n_qualified": 12,
+   "versions": [
+    22
+   ],
+   "manual_note": "12 version-22 overlays; manifest line present. Agree resolved.",
+   "agree": true
+  },
+  {
+   "rank": 1415,
+   "name": "net.datafaker:datafaker",
+   "version": "3.0.0",
+   "class": "truly_unresolved",
+   "manifest_multi_release_raw": null,
+   "n_qualified": 2,
+   "versions": [
+    9
+   ],
+   "manual_note": "Shaded SnakeYAML Logger overlay (net/datafaker/shaded/snakeyaml) at version 9, no Multi-Release line; upstream snakeyaml is resolved in census. Agree truly_unresolved.",
+   "agree": true
+  },
+  {
+   "rank": 1523,
+   "name": "org.kohsuke:github-api",
+   "version": "1.330",
+   "class": "resolved",
+   "manifest_multi_release_raw": "Multi-Release: true",
+   "n_qualified": 1,
+   "versions": [
+    11
+   ],
+   "manual_note": "Single version-11 overlay HttpClientGitHubConnector; manifest line present. Agree resolved.",
+   "agree": true
+  },
+  {
+   "rank": 1939,
+   "name": "org.glassfish.tyrus.bundles:tyrus-standalone-client",
+   "version": "2.2.2",
+   "class": "truly_unresolved",
+   "manifest_multi_release_raw": null,
+   "n_qualified": 3,
+   "versions": [
+    21
+   ],
+   "manual_note": "Bundle jar; overlays are jersey VirtualThreadSupport classes relocated under org/glassfish/tyrus/core/virtual at version 21, no Multi-Release line. Agree truly_unresolved.",
+   "agree": true
+  }
+ ]
+}

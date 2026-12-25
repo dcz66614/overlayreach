@@ -1,0 +1,286 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\emergencystretch=4em
+\title{OverlayReach: Multi-Release JAR Overlays That No JVM Will Select}
+\author{P088 project}
+\date{24 December 2026}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+A multi-release JAR (JEP~238) ships Java-version-specific classes under
+\texttt{META-INF\slash versions\slash N\slash}; a standard JVM selects them only when
+the manifest main section declares \texttt{Multi-Release: true}. We
+censused the 2,000 Maven Central artifacts with the highest
+ecosyste.ms dependent-repository counts, screening each main JAR by
+HTTP range requests (ZIP tail and manifest only, 9.1\% of JAR bytes).
+Only 43 artifacts (2.15\%) ship a \emph{qualified} overlay---a
+versioned class whose baseline twin exists and differs. Of those,
+\textbf{18.60\% (8/43)} do not declare \texttt{Multi-Release: true},
+so their overlay classes are present but unreachable through standard
+multi-release selection. Every unreachable case is a shaded bundle or
+uber-jar whose regenerated manifest dropped the flag; every upstream
+original measured is resolved. The top 100 artifacts are clean
+(0/8), and the dependent-repos-weighted rate is 2.68\%. This is an
+archive-structure measurement: baseline classes still load, and no
+runtime failure is claimed for any artifact.
+\end{abstract}
+
+\section{Introduction}
+Multi-release JARs let one archive carry, for example, a Java~8
+baseline and Java~11/17/21 implementations that use newer APIs. The
+mechanism has a single point of failure: JEP~238 requires the main
+attribute \texttt{Multi-Release: true} in the manifest main section
+(name and value case-insensitive, value unpadded) before a runtime
+looks inside \texttt{META-INF/versions} at all \cite{jep238,jarspec}.
+Maven's own guide states the contrapositive plainly: without the flag
+``only the base classes are used'' \cite{mavenmr}. Direct builds are
+usually safe because \texttt{maven-jar-plugin} (3.4.0 and later,
+\texttt{detectMultiReleaseJar} on by default) auto-detects a
+\texttt{versions} directory and adds the attribute; older plugin
+versions need explicit manifest configuration. The risk appears
+when a second packaging step---shading, assembly, rebundling---copies
+versioned classes into a new archive and regenerates the manifest.
+Documented failures exist, including a shaded benchmark JAR whose
+versioned Truffle classes were ignored until database start failed
+\cite{ytdb2119}, and Maven Shade's long-standing multi-release
+relocation issues \cite{mshade}. What was missing is a population
+measurement: how often, among headline artifacts that actually ship a
+genuine overlay, is the enabling declaration absent?
+
+We answer with a census, not a sample, over a defined popularity
+frame, under an anti-inflation definition of ``genuine overlay'', with
+family decomposition so shaded copies of one upstream library are not
+counted as independent defects.
+
+\section{Definitions}
+An artifact has a \emph{qualified overlay} when its main JAR contains
+at least one entry under \texttt{META-INF/versions/N/} (a \texttt{.class} path) with
+$N \ge 9$ ($N$ of the form $\{1\text{-}9\}\{0\text{-}9\}^*$) whose
+baseline entry at the same path exists in the same archive and whose
+CRC-32 differs from the baseline's. \texttt{module-info.class} never
+qualifies (no baseline twin; descriptors are a separate mechanism);
+identical-byte copies, versioned resources, nested JARs and $N<9$
+directories never qualify. A qualified artifact is
+\emph{truly\_unresolved} when the manifest main section does not
+effectively declare \texttt{Multi-Release: true} (absent manifest,
+absent attribute, other value, or whitespace-padded value---the JVM
+control in Section~\ref{sec:controls} confirms padding disables
+selection), and \emph{resolved} otherwise. Artifacts with versioned
+entries but no qualified overlay are \emph{overlay\_unqualified};
+HTTP~404 main JARs (pom/aar packaging) are \emph{no\_main\_jar};
+unreadable archives are \emph{parse\_error} and never counted as
+defects. The headline is
+truly\_unresolved/(truly\_unresolved+resolved), an exact census ratio.
+
+\section{Method}
+\textbf{Frame.} The 2,000 Maven Central artifacts with the highest
+\texttt{dependent\_repos\_count} in the ecosyste.ms registry index,
+fetched 2026-12-24 and snapshotted with rank and latest release
+version (frame SHA-256 in \texttt{summary.json}). Two rows with null
+latest version in ecosyste.ms were resolved from Central
+\texttt{maven-metadata.xml}. This is a popularity frame of headline
+artifacts, not all of Maven Central; every claim is scoped to it.
+
+\textbf{Screening.} Each main JAR was screened by HTTP range requests
+only: a suffix range for the ZIP end-of-central-directory and central
+directory, plus the manifest entry. Whole JARs were not downloaded
+for screening; 187~MB were fetched of 2.06~GB of JAR bytes (9.1\%).
+Concurrency was at most 24 in the final runs (the frozen spec said
+$\le$6 and listed a HEAD request that the implementation never issued;
+both deviations are recorded in SPEC\_FREEZE Addendum~2). HTTP~429 was
+a hard stop (never triggered). No artifact code was executed.
+
+\textbf{Pilot and gate.} A stratified pilot (seed 8801, 12 per rank
+band, $n=48$) found qualified overlays in 4/48 and one
+truly\_unresolved case, justifying the census. The frozen gate
+required the census truly set to span at least 3 independent overlay
+families and not be confined to stale artifacts; otherwise the project
+would archive as NO-GO. The automatic family signature (sorted simple
+class names of qualified overlays, invariant under shade relocation)
+concatenates every overlay in a JAR, so a multi-library uber-jar gets a
+composite signature of its own and the signature count can overstate
+independence; the gate is therefore judged on the manual upstream
+reading, with the signature count reported alongside.
+
+\section{Results}
+\begin{table}[t]
+\centering
+\begin{tabular}{lrr}
+\toprule
+class & n & \% of frame \\
+\midrule
+no\_overlay & 1671 & 83.55\% \\
+no\_main\_jar & 169 & 8.45\% \\
+overlay\_unqualified & 112 & 5.60\% \\
+resolved & 35 & 1.75\% \\
+truly\_unresolved & 8 & 0.40\% \\
+parse\_error & 5 & 0.25\% \\
+\midrule
+total & 2000 & 100.00\% \\
+\bottomrule
+\end{tabular}
+\caption{Frame composition (census, closes to 100.00\%).}
+\end{table}
+
+Qualified overlays are rare (43/2000, 2.15\%), and
+\textbf{18.60\% (8/43)} of them are unreachable
+(Figure~\ref{fig:comp}). The 8 truly\_unresolved artifacts carry
+1,235 qualified overlay classes between them, against 4,074 reachable
+ones; testcontainers alone accounts for 1,202 of the unreachable
+classes, split by overlay path prefix into 1,191 shaded BouncyCastle,
+9 Jackson FastDoubleParser and 2 SnakeYAML classes (Table~\ref{tab:truly};
+an earlier draft wrongly attributed all 1,202 to BouncyCastle).
+Overlay versions span 9--25, with 9 (19 artifacts), 21
+(14) and 11 (13) most common.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{../figures/fig1_composition.pdf}
+\caption{Left: composition of the 2,000-artifact frame. Right: the
+43 qualified-overlay artifacts split 35 resolved / 8 truly
+unresolved (18.60\%).}
+\label{fig:comp}
+\end{figure}
+
+\textbf{Every unreachable case is a bundle.} Table~\ref{tab:truly}
+lists the eight cases with their upstream splits. By upstream
+presence, Jackson FastDoubleParser appears in 4 of the 8 artifacts
+(testcontainers, hazelcast, hive-exec, jruby-complete) and SnakeYAML
+in 2 (testcontainers, datafaker); BouncyCastle, XZ, RoaringBitmap,
+Spring/ActiveMQ and Jersey/Tyrus account for the rest. By exact
+overlay signature there are 7 families, the largest holding 25.00\%
+(2/8); because multi-library bundles mint composite signatures, that
+count overstates independence, and the manual upstream reading---6
+independent families---is the gate-relevant figure. The frozen gate
+therefore passes. Crucially, every upstream original present in the
+census---bcprov, jackson-core, spring-core, activemq-broker,
+snakeyaml, jersey-common, xz and RoaringBitmap---is resolved: the
+flag is lost in rebundling, not at the source.
+
+\begin{table}[!htb]
+\centering\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{rllrl}
+\toprule
+rank & artifact & version & classes & upstream split \\
+\midrule
+295 & testcontainers & 2.0.5 & 1202 & BouncyCastle 1191, FastDoubleParser 9, SnakeYAML 2 \\
+518 & hazelcast & 5.7.0 & 10 & FastDoubleParser 10 \\
+790 & hive-exec & 4.2.1 & 10 & FastDoubleParser 9, RoaringBitmap 1 \\
+793 & activemq-all & 6.4.0 & 3 & Spring 2, ActiveMQ 1 \\
+919 & kotlin-gradle-plugin & 2.5.0 & 3 & XZ 3 \\
+1182 & jruby-complete & 10.1.3.1 & 2 & FastDoubleParser 2 \\
+1415 & datafaker & 3.0.0 & 2 & SnakeYAML 2 \\
+1939 & tyrus-standalone-client & 2.2.2 & 3 & Jersey/Tyrus 3 \\
+\bottomrule
+\end{tabular}}
+\caption{The 8 truly\_unresolved artifacts: qualified overlay class
+counts split by upstream library (overlay path-prefix reading; full
+coordinates and splits in \texttt{summary.json}).}
+\label{tab:truly}
+\end{table}
+
+\textbf{Where the risk sits.} The top 100 artifacts are clean
+(0/8 truly), while rank 501--1000 shows 36.36\% (4/11) and rank
+1001--2000 20.00\% (3/15) (Figure~\ref{fig:bands}). Qualified
+prevalence falls from 8.00\% in the top 100 to 1.50\% in the last
+band, so multi-release adoption is itself a headline-artifact
+practice. Weighting by dependent repositories, the headline falls to
+2.68\%: consumers of the most-depended-upon artifacts are rarely
+exposed, and exposure concentrates in mid-tail bundles. All 8 truly
+cases were released in 2025--2026; the fresh ($\ge$2023) headline is
+19.51\% (8/41), so this is not a stale-artifact artefact.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{../figures/fig2_bands.pdf}
+\caption{Truly/qualified by rank band (red, counts labelled) and
+qualified prevalence per band (blue).}
+\label{fig:bands}
+\end{figure}
+
+\textbf{Sensitivities.} Treating all 5 parse errors as hidden
+qualified overlays bounds the headline to [16.67\%, 27.08\%]. A
+module-info-inclusive calibre (any versioned entry counts) gives
+10/155 = 6.45\%---a different question about descriptor presence,
+dominated by the 112 overlay\_unqualified artifacts, mostly
+module-info-only JARs. It is reported only to show why the qualified
+definition matters: counting descriptors would dilute the
+unreachable-overlay signal by a factor of three.
+
+\section{Controls and audit}
+\label{sec:controls}
+\textbf{JVM control.} Two synthetic JARs with identical entries
+(baseline \texttt{demo.Who} returning ``baseline'', a version-11
+overlay returning ``overlay-11'') were run on OpenJDK 21.0.13.1.
+With \texttt{Multi-Release: true} the runtime selected the overlay;
+with the attribute absent, set to \texttt{false}, padded with a
+trailing space, or written with a leading space in the value
+(\texttt{Multi-Release:\ \ true}), it selected the
+baseline---confirming both the mechanism and the strict value parsing
+on both sides. \textbf{Second parser.} All
+43 qualified JARs were fully downloaded and reclassified with Python
+\texttt{zipfile}, independent of the range/central-directory parser:
+43/43 agree on class and qualified count. \textbf{Manual audit.} All
+8 truly cases plus a random 12 resolved (seed 8802) were read per
+case (manifest line, overlay paths, publisher, jar shape; single
+annotator, notes in \texttt{summary.json}): 20/20 agree.
+
+\section{Tool}
+\texttt{overlay-reach} checks a local JAR or a Maven coordinate
+(range requests only) and exits 1 iff truly\_unresolved, 0 otherwise
+classified, 2 on fetch/parse failure, with no silent fallback. It is
+meant for bundle maintainers and for consumers auditing a shaded
+dependency before a JDK upgrade: if the overlay is unreachable, the
+fix is one manifest line in the bundling step, or excluding the dead
+versioned entries.
+
+\section{Limitations}
+Runtime impact per artifact is not measured: some overlays are
+optimisations whose absence is silent, others may be required by the
+library on newer JDKs. The frame covers the top 2,000
+dependent-repos artifacts on Maven Central at fetch time; the long
+tail and other repositories are unmeasured, and ecosyste.ms
+popularity is a proxy. CRC-32 inequality proves bytes differ, not
+that behaviour differs. The audit is single-annotator and static.
+Novelty absence is a targeted search result, not proof of firstness;
+prior Maven Central population studies measured JPMS adoption and
+version diversity, not overlay reachability \cite{bot,benelallam}.
+
+\section{Conclusion}
+Multi-release overlays are a headline-artifact practice (2.15\% of
+the frame), correctly declared by their original publishers, and
+broken in 18.60\% of cases by downstream rebundling that drops one
+manifest line. The fix is cheap and mechanical; the census list and
+the \texttt{overlay-reach} CLI make it checkable.
+
+\begin{thebibliography}{9}
+\bibitem{jep238} JEP 238: Multi-Release JAR Files. OpenJDK.
+\url{https://openjdk.org/jeps/238} (read 2026-12-24).
+\bibitem{jarspec} JAR File Specification, Java SE 23. Oracle.
+\url{https://docs.oracle.com/en/java/javase/23/docs/specs/jar/jar.html}
+(read 2026-12-24).
+\bibitem{mavenmr} Multi Release, Apache Maven Compiler Plugin.
+\url{https://maven.apache.org/plugins/maven-compiler-plugin-4.x/multirelease.html}
+(read 2026-12-24).
+\bibitem{ytdb2119} YTDB-2119: shaded benchmark jar fails because its
+manifest lacks Multi-Release. JetBrains YouTrack.
+\url{https://youtrack.jetbrains.com/issue/YTDB-2119} (read 2026-12-24).
+\bibitem{mshade} MSHADE-406: relocated multi-release classes aren't
+moved to a new directory. Maven Shade Plugin, Apache Jira.
+\url{https://issues.apache.org/jira/browse/MSHADE-406}
+(title re-verified 2026-12-24; R1 review caught a wrong issue number
+in an earlier draft).
+\bibitem{bot} G.~J.~T. Bot. Uncovering Secrets of the Maven
+Repository: Java Build Aspects. TU Delft thesis, 2023.
+\bibitem{benelallam} A.~Benelallam et al. The Emergence of Software
+Diversity in Maven Central. arXiv:1903.05394.
+\end{thebibliography}
+\end{document}

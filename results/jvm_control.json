@@ -1,0 +1,18 @@
+{
+ "jdk": "openjdk version \"21.0.13.1\" 2026-11-17",
+ "results": {
+  "enabled": "overlay-11",
+  "absent": "baseline",
+  "padded": "baseline",
+  "leading_padded": "baseline",
+  "false": "baseline"
+ },
+ "expected": {
+  "enabled": "overlay-11",
+  "absent": "baseline",
+  "padded": "baseline",
+  "leading_padded": "baseline",
+  "false": "baseline"
+ },
+ "pass": true
+}

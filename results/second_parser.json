@@ -1,0 +1,7 @@
+{
+ "n": 43,
+ "agree": 43,
+ "disagree": 0,
+ "details": [],
+ "method": "full download + Python zipfile (independent of range/central-directory parser)"
+}

@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "overlay-reach"
+version = "0.1.0"
+description = "Audit whether a JAR's multi-release overlay classes are reachable (Multi-Release manifest declaration)"
+requires-python = ">=3.9"
+license = {text = "MIT"}
+
+[project.scripts]
+overlay-reach = "overlay_reach.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
